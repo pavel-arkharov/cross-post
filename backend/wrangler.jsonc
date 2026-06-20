@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "crosspost-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    "APP_ENV": "production",
+    "META_GRAPH_API_VERSION": "v25.0",
+    "R2_BUCKET_NAME": "crosspost-media",
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "crosspost-media",
+    },
+  ],
+  "workflows": [
+    {
+      "name": "crosspost-publish-post",
+      "binding": "PUBLISH_POST",
+      "class_name": "PublishPostWorkflow",
+    },
+  ],
+  // Add this after creating Hyperdrive:
+  // "hyperdrive": [
+  //   {
+  //     "binding": "HYPERDRIVE",
+  //     "id": "<HYPERDRIVE_ID>",
+  //     "localConnectionString": "postgres://crosspost:crosspost@localhost:5432/crosspost"
+  //   }
+  // ]
+}

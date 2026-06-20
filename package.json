@@ -1,0 +1,13 @@
+{
+  "name": "crosspost",
+  "private": true,
+  "packageManager": "pnpm@11.5.3",
+  "scripts": {
+    "dev": "pnpm --filter @crosspost/backend dev",
+    "format": "pnpm --filter @crosspost/backend format",
+    "format:check": "pnpm --filter @crosspost/backend format:check",
+    "test": "pnpm --filter @crosspost/backend test",
+    "typecheck": "pnpm --filter @crosspost/backend typecheck",
+    "check": "pnpm format:check && pnpm typecheck && pnpm test"
+  }
+}

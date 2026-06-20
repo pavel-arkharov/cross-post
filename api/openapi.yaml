@@ -1,0 +1,173 @@
+openapi: 3.1.0
+info:
+  title: CrossPost API
+  version: 0.1.0
+  description: Initial photo-only API for Instagram Story and Telegram publishing.
+servers:
+  - url: http://localhost:8787
+security:
+  - bootstrapBearer: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: Check service health
+      responses:
+        "200":
+          description: Healthy
+  /v1/uploads:
+    post:
+      summary: Create a media upload slot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUpload"
+      responses:
+        "201":
+          description: Upload slot created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadSlot"
+  /v1/uploads/{mediaAssetId}/content:
+    put:
+      summary: Development-only authenticated upload proxy
+      parameters:
+        - $ref: "#/components/parameters/MediaAssetId"
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              contentMediaType: image/jpeg
+              contentEncoding: binary
+          image/png:
+            schema:
+              type: string
+              contentMediaType: image/png
+              contentEncoding: binary
+      responses:
+        "204":
+          description: Uploaded
+  /v1/uploads/{mediaAssetId}/complete:
+    post:
+      summary: Verify that a direct R2 upload completed
+      parameters:
+        - $ref: "#/components/parameters/MediaAssetId"
+      responses:
+        "200":
+          description: Upload verified
+  /v1/posts:
+    post:
+      summary: Create and asynchronously publish a post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePost"
+      responses:
+        "202":
+          description: Post queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostAccepted"
+  /v1/posts/{postId}:
+    get:
+      summary: Get aggregate and per-target status
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Post status
+components:
+  securitySchemes:
+    bootstrapBearer:
+      type: http
+      scheme: bearer
+  parameters:
+    MediaAssetId:
+      name: mediaAssetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CreateUpload:
+      type: object
+      additionalProperties: false
+      required: [contentType, bytes]
+      properties:
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png]
+        bytes:
+          type: integer
+          minimum: 1
+          maximum: 20971520
+    UploadSlot:
+      type: object
+      required: [mediaAssetId, upload]
+      properties:
+        mediaAssetId:
+          type: string
+          format: uuid
+        upload:
+          type: object
+          required: [method, url, headers, expiresInSeconds]
+          properties:
+            method:
+              const: PUT
+            url:
+              type: string
+              format: uri
+            headers:
+              type: object
+              additionalProperties:
+                type: string
+            expiresInSeconds:
+              type: integer
+    CreatePost:
+      type: object
+      additionalProperties: false
+      required: [mediaAssetId, targets, idempotencyKey]
+      properties:
+        mediaAssetId:
+          type: string
+          format: uuid
+        caption:
+          type: string
+          maxLength: 2200
+          default: ""
+        targets:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [instagram_story, telegram]
+        idempotencyKey:
+          type: string
+          minLength: 8
+          maxLength: 100
+    PostAccepted:
+      type: object
+      required: [id, status, idempotentReplay]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          const: queued
+        idempotentReplay:
+          type: boolean
